@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Dashboard', ~{::main-content})}">
+<body>
+<th:block th:fragment="main-content">
+
+    <div class="page-header">
+        <h1>Job Posting Trends</h1>
+        <div class="header-actions">
+            <!-- Time range selector -->
+            <div class="range-buttons">
+                <a th:href="@{/?days=30}"  th:classappend="${days == 30}  ? 'active'" class="btn btn-sm">30d</a>
+                <a th:href="@{/?days=60}"  th:classappend="${days == 60}  ? 'active'" class="btn btn-sm">60d</a>
+                <a th:href="@{/?days=90}"  th:classappend="${days == 90}  ? 'active'" class="btn btn-sm">90d</a>
+                <a th:href="@{/?days=180}" th:classappend="${days == 180} ? 'active'" class="btn btn-sm">180d</a>
+                <a th:href="@{/?days=365}" th:classappend="${days == 365} ? 'active'" class="btn btn-sm">1y</a>
+            </div>
+            <!-- Manual fetch trigger -->
+            <form th:action="@{/fetch}" method="post" style="display:inline">
+                <button type="submit" class="btn btn-primary">Fetch Now</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- No data state -->
+    <div th:if="${!hasData}" class="empty-state">
+        <p>No job count data yet. Click <strong>Fetch Now</strong> to get started, or wait for the daily scheduler.</p>
+        <p>To use real data, configure your Adzuna API credentials in <code>application.properties</code>.</p>
+        <form th:action="@{/fetch}" method="post">
+            <button type="submit" class="btn btn-primary btn-lg">Fetch Now</button>
+        </form>
+    </div>
+
+    <!-- Chart -->
+    <div th:if="${hasData}" class="card chart-card">
+        <canvas id="trendChart" height="120"></canvas>
+    </div>
+
+    <!-- Summary table -->
+    <div th:if="${hasData and !latestCounts.isEmpty()}" class="card">
+        <h2>Latest Counts</h2>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Keyword</th>
+                    <th>Count</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="entry : ${latestCounts}">
+                    <td><span class="keyword-badge" th:text="${entry.key}">java</span></td>
+                    <td th:text="${#numbers.formatInteger(entry.value, 0, 'COMMA')}">0</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Chart.js setup -->
+    <script th:if="${hasData}" th:inline="javascript">
+        (function() {
+            // chartData: { keywordName: [[epochDay, count], ...], ... }
+            const rawData = /*[[${chartData}]]*/ {};
+
+            const COLORS = [
+                '#3b82f6', '#10b981', '#f59e0b', '#ef4444',
+                '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'
+            ];
+
+            const datasets = Object.entries(rawData).map(([keyword, points], i) => ({
+                label: keyword,
+                data: points.map(([epochDay, count]) => ({
+                    x: new Date(epochDay * 86400000),
+                    y: count
+                })),
+                borderColor: COLORS[i % COLORS.length],
+                backgroundColor: COLORS[i % COLORS.length] + '22',
+                borderWidth: 2,
+                pointRadius: 3,
+                tension: 0.3,
+                fill: false
+            }));
+
+            new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: { datasets },
+                options: {
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} jobs`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: { unit: 'day', tooltipFormat: 'yyyy-MM-dd' },
+                            title: { display: true, text: 'Date' }
+                        },
+                        y: {
+                            beginAtZero: false,
+                            title: { display: true, text: 'Job Postings' },
+                            ticks: { callback: v => v.toLocaleString() }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+
+</th:block>
+</body>
+</html>

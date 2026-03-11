@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout('Keywords', ~{::main-content})}">
+<body>
+<th:block th:fragment="main-content">
+
+    <div class="page-header">
+        <h1>Manage Keywords</h1>
+        <a th:href="@{/}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    <!-- Add keyword form -->
+    <div class="card">
+        <h2>Add Keyword</h2>
+        <form th:action="@{/keywords}" th:object="${newKeyword}" method="post" class="add-form">
+            <div class="form-group">
+                <input type="text" th:field="*{name}"
+                       placeholder="e.g. scala, groovy, spring"
+                       class="form-input"
+                       th:classappend="${#fields.hasErrors('name')} ? 'input-error'"/>
+                <button type="submit" class="btn btn-primary">Add Keyword</button>
+            </div>
+            <p th:if="${#fields.hasErrors('name')}" th:errors="*{name}" class="error-msg"></p>
+        </form>
+        <p class="hint">Keywords are stored in lowercase. The next fetch will include newly added keywords.</p>
+    </div>
+
+    <!-- Keyword list -->
+    <div class="card">
+        <h2>Current Keywords</h2>
+        <table class="data-table" th:if="${!keywords.isEmpty()}">
+            <thead>
+                <tr>
+                    <th>Keyword</th>
+                    <th>Status</th>
+                    <th>Added</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="kw : ${keywords}" th:classappend="${!kw.active} ? 'row-inactive'">
+                    <td><span class="keyword-badge" th:text="${kw.name}">java</span></td>
+                    <td>
+                        <span th:if="${kw.active}" class="badge badge-active">Active</span>
+                        <span th:unless="${kw.active}" class="badge badge-inactive">Paused</span>
+                    </td>
+                    <td th:text="${#temporals.format(kw.createdAt, 'yyyy-MM-dd')}">2024-01-01</td>
+                    <td class="actions">
+                        <form th:action="@{/keywords/{id}/toggle(id=${kw.id})}" method="post" style="display:inline">
+                            <button type="submit" class="btn btn-sm"
+                                    th:text="${kw.active} ? 'Pause' : 'Activate'">Pause</button>
+                        </form>
+                        <form th:action="@{/keywords/{id}/delete(id=${kw.id})}" method="post" style="display:inline"
+                              onsubmit="return confirm('Delete keyword and all its data?')">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <p th:if="${keywords.isEmpty()}" class="empty-state">No keywords yet. Add one above.</p>
+    </div>
+
+</th:block>
+</body>
+</html>

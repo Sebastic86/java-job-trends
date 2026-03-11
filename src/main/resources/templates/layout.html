@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} + ' — Java Job Trends'">Java Job Trends</title>
+    <link rel="stylesheet" th:href="@{/css/styles.css}"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+<nav class="navbar">
+    <a class="brand" th:href="@{/}">Java Job Trends</a>
+    <div class="nav-links">
+        <a th:href="@{/}" th:classappend="${#httpServletRequest.requestURI == '/'} ? 'active'">Dashboard</a>
+        <a th:href="@{/keywords}" th:classappend="${#httpServletRequest.requestURI == '/keywords'} ? 'active'">Keywords</a>
+        <a th:href="@{/h2-console}" target="_blank">DB Console</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <th:block th:replace="${content}"/>
+</main>
+
+<footer>
+    <p>Java Job Trends &mdash; data refreshed daily at 08:00</p>
+</footer>
+</body>
+</html>
